@@ -50,6 +50,7 @@ pip install numpy pandas scikit-learn fastparquet tqdm anndata scanpy lora-pytor
 5. Install Uni-Mol (required for testing)
 You can create a new conda environment. 
 https://github.com/deepmodeling/Uni-Mol
+See [docs/UniMol_Drug_Embedding_Guide.md](docs/UniMol_Drug_Embedding_Guide.md) for the full setup and usage.
 ```
 
 ## Datasets Requirements 📚
@@ -102,11 +103,18 @@ UniCure/
 │       ├── sciplex3/ 
 │	    └── sciplex4/
 └── requirement/
-    └── UCE_pretraining_files/
-	    ├── protein_embeddings/
-        ├── 33l_8ep_1024t_1280.torch
-        ├── all_tokens.torch
-        └── species_chrom.csv
+    ├── UCE_pretraining_files/
+    │   ├── protein_embeddings/
+    │   ├── 33l_8ep_1024t_1280.torch
+    │   ├── all_tokens.torch
+    │   └── species_chrom.csv
+    └── Uni-Mol/
+        ├── run_unimol_repr_csv.py
+        ├── convert_to_parquet.py
+        ├── example_smiles.csv
+        └── model_weight/          # optional: offline Uni-Mol weights
+            ├── mol_pre_all_h_220816.pt
+            └── mol.dict.txt
 ```
 
 ## Quick Test :zap:
@@ -170,6 +178,27 @@ By default, the pipeline uses `seed=11`. You can easily change the random seed f
 ```bash
 python main.py --run_sciplex3 --seed 42
 ```
+
+## Drug Embedding Generation (Uni-Mol) :fire:
+Drugs are represented by 512-dimensional Uni-Mol embeddings. The embeddings used in the paper are already included in the core data folders, so this step is only needed for **new or custom compounds**.
+
+Two scripts in `requirement/Uni-Mol/` handle it: `run_unimol_repr_csv.py` turns a SMILES CSV into 512-dim vectors, and `convert_to_parquet.py` rewrites them into the parquet layout the training code expects (index = drug name, columns `"0".."511"`).
+
+```bash
+# 1. Compute embeddings (unimolv1 = 512 dims, same as the released files)
+python requirement/Uni-Mol/run_unimol_repr_csv.py \
+    --input_csv  requirement/Uni-Mol/example_smiles.csv \
+    --output_csv ./drugs_unimol.csv \
+    --use_cuda
+
+# 2. Convert to the parquet layout
+python requirement/Uni-Mol/convert_to_parquet.py \
+    --input_csv ./drugs_unimol.csv \
+    --output_parquet ./data/lincs2020/lincs2020_unimol_emb.parquet \
+    --drop_na
+```
+
+`unimol_tools` downloads the 182 MB pre-trained weights automatically on first use; for offline clusters, point `UNIMOL_WEIGHT_DIR` at a local copy. Input format, weight handling, verification and troubleshooting are covered in **[docs/UniMol_Drug_Embedding_Guide.md](docs/UniMol_Drug_Embedding_Guide.md)**.
 
 ## Cell Embedding Generation (After Stage 1 Training) :fire:
 After completing the Stage 1 training, you must generate the cell embeddings before proceeding to Stage 2. This script performs a two-step process:

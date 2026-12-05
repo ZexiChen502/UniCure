@@ -1,0 +1,7 @@
+# Uni-Mol pre-trained weights are downloaded automatically by unimol_tools
+# (from HuggingFace: dptech/Uni-Mol-Models) on first use.
+#
+# If you keep a local copy for offline use, set UNIMOL_WEIGHT_DIR to this folder;
+# the weights must not be committed to git.
+model_weight/
+*.rar
